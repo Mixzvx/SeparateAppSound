@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Separate App Sound</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_name">Separate App Sound Status</string>
+    <string name="notif_channel_desc">Shows live audio routing status between external audio and phone speaker</string>
+    <string name="notif_live_channel_name">Live Sound Status</string>
+    <string name="notif_live_channel_desc">Shows active routing in Android Live Updates and Dynamic Island</string>
+    <string name="notif_preparing">Preparing audio routing…</string>
+    <string name="notif_select_app">Select an app to route to external audio</string>
+    <string name="notif_waiting_bluetooth">Waiting for Bluetooth audio…</string>
+    <string name="notif_waiting_external">Waiting for Bluetooth, AUX, or USB audio…</string>
+    <string name="notif_paused_wired">Paused for wired/USB privacy</string>
+    <string name="notif_paused_call">Paused during active call</string>
+    <string name="notif_root_failed">Failed to start privileged audio daemon</string>
+    <string name="notif_applying">Activating routing for %1$s…</string>
+    <string name="notif_active_format">%1$s → %2$s | Others → Speaker</string>
+    <string name="notif_active_phone_first_format">%1$s → %2$s | Phone Normal</string>
+    <string name="notif_mic_only_format">Active Mic: %1$s</string>
+    <string name="notif_mic_waiting">Selected microphone disconnected (using system default)</string>
+    <string name="notif_error_format">Routing error: %1$s</string>
+    <string name="notif_daemon_stopped">Audio daemon stopped: %1$s</string>
+    <string name="notif_action_panel">Switch App</string>
+    <string name="notif_action_stop">Stop</string>
+    <string name="notif_action_vol_down">−10%</string>
+    <string name="notif_action_vol_up">+10%</string>
+    <string name="notif_target_short_speaker">Phone</string>
+    <string name="notif_target_short_app">App</string>
+    <string name="notif_island_right_sub">Others → Speaker</string>
+    <string name="notif_island_right_sub_phone_first">Phone Normal</string>
+    <string name="notif_island_waiting">Standby</string>
+    <string name="notif_pill_idle">Split Audio</string>
+
+    <!-- Status Card -->
+    <string name="status_active_title">Routing Active</string>
+    <string name="status_paused_wired_title">Paused (Wired Connected)</string>
+    <string name="status_paused_call_title">Paused (In Call)</string>
+    <string name="status_waiting_app_title">Select an App</string>
+    <string name="status_waiting_device_title">Waiting for Output Device…</string>
+    <string name="status_starting_title">Starting Routing…</string>
+    <string name="status_idle_title">Routing Off</string>
+
+    <string name="status_active_sub">%1$s → %2$s  •  All other apps → Phone speaker</string>
+    <string name="status_active_phone_first_sub">%1$s → %2$s  •  Phone &amp; volume buttons → Speaker</string>
+    <string name="status_paused_wired_sub">Separation paused while wired or USB headphones are plugged in</string>
+    <string name="status_paused_call_sub">Audio separation resumes automatically when the call ends</string>
+    <string name="status_waiting_bt_sub">Separation activates automatically when Bluetooth audio connects</string>
+    <string name="status_waiting_ext_sub">Connect Bluetooth, AUX, or USB-C audio to start splitting</string>
+    <string name="status_selected_sub">Selected app: %1$s (enable the switch to start)</string>
+    <string name="status_pick_sub">Choose an app below, then turn on separation</string>
+
+    <string name="pill_no_bt">No Bluetooth</string>
+    <string name="pill_no_external">No External Audio</string>
+    <string name="pill_root_checking">Checking Access…</string>
+    <string name="pill_root_unavailable">No Root / Shizuku</string>
+    <string name="pill_root_available">Root Ready</string>
+    <string name="pill_shizuku_ready">Shizuku Ready</string>
+    <string name="pill_shizuku_allow">Allow Shizuku</string>
+    <string name="pill_shizuku_start">Start Shizuku</string>
+    <string name="notif_shizuku_perm">Allow Shizuku permission to enable audio routing</string>
+    <string name="notif_shizuku_not_running">Start Shizuku app to enable audio routing</string>
+    <string name="notif_privilege_unavailable">Root or Shizuku is required to route audio</string>
+    <string name="multi_focus_active">Concurrent playback enabled (Multi-Audio Focus)</string>
+    <string name="single_focus_active">Device plays one media app at a time; outputs stay split</string>
+
+    <!-- App Selection -->
+    <string name="card_selected_app_title">App on External Audio</string>
+    <string name="btn_choose_app">Choose App</string>
+    <string name="btn_change_app">Change</string>
+    <string name="no_app_selected">None selected</string>
+    <string name="search_apps_hint">Search apps…</string>
+    <string name="clear_search">Clear</string>
+    <string name="picker_apps_count">%1$d apps</string>
+
+    <!-- Options Card -->
+    <string name="card_options_title">Routing &amp; Controls</string>
+    <string name="option_routing_direction_title">Routing Mode</string>
+    <string name="direction_ext_default">Standard</string>
+    <string name="direction_phone_default">Phone First</string>
+    <string name="direction_ext_default_desc">External audio stays default; all other apps isolate to speaker. Side buttons adjust external volume.</string>
+    <string name="direction_phone_default_desc">Phone stays normal (side buttons adjust phone speaker); only the selected app plays on external audio.</string>
+    <string name="option_route_alerts_title">Keep Alerts &amp; Ringtone on Phone</string>
+    <string name="option_route_alerts_desc">Routes notifications, ringtones, and alarms to your phone speaker instead of the external speaker.</string>
+    <string name="option_active_mic_title">Active Microphone</string>
+    <string name="mic_auto">Auto</string>
+    <string name="mic_auto_desc">System default microphone selection.</string>
+    <string name="mic_active_desc">Preferred mic set (%1$s). Apps specifying their own mic keep priority.</string>
+    <string name="mic_disconnected_desc">Selected microphone is disconnected; falling back to system default until it reconnects.</string>
+    <string name="mic_scope_title">Mic Scope</string>
+    <string name="mic_scope_all">Calls &amp; Recording</string>
+    <string name="mic_scope_media_only">Recording Only</string>
+    <string name="mic_scope_all_desc">Preferred mic applies to recordings, camera, voice notes, and calls/VoIP.</string>
+    <string name="mic_scope_media_only_desc">Preferred mic applies to recordings and camera only; calls stay untouched.</string>
+    <string name="option_privilege_title">Privilege Backend</string>
+    <string name="priv_auto">Auto</string>
+    <string name="priv_root">Root</string>
+    <string name="priv_shizuku">Shizuku</string>
+    <string name="priv_auto_desc">Uses Root if available, otherwise falls back to Shizuku automatically.</string>
+    <string name="priv_root_desc">Requires superuser (su) access for full separation and Multi-Audio Focus.</string>
+    <string name="priv_shizuku_desc">Works without root via Shizuku (supports splitting and live volumes).</string>
+    <string name="option_output_mode_title">External Output Scope</string>
+    <string name="mode_bt_only">Bluetooth Only</string>
+    <string name="mode_all_external">BT + AUX / USB</string>
+    <string name="mode_bt_only_desc">Splits on Bluetooth and automatically pauses if wired or USB earphones connect.</string>
+    <string name="mode_all_external_desc">Splits across Bluetooth, 3.5mm AUX cables, and USB-C audio devices.</string>
+
+    <string name="option_volume_title">Separate Volume Controls</string>
+    <string name="option_volume_desc">Show speaker and external sliders inside the main screen (also always ready in Quick Panel)</string>
+    <string name="volume_speaker_label">Phone Speaker</string>
+    <string name="volume_external_fallback">External Device</string>
+    <string name="volume_waiting_active">Connect an external audio device or start routing to adjust volumes.</string>
+    <string name="volume_unsupported">Per-device speaker control requires Android 13+; external volume works on all versions.</string>
+    <string name="option_notif_style_title">Notification Style</string>
+    <string name="notif_style_auto">Auto</string>
+    <string name="notif_style_island">Island</string>
+    <string name="notif_style_live">Live</string>
+    <string name="notif_style_standard">Standard</string>
+    <string name="notif_style_auto_bridge_desc">Uses Android Live Notification (natively integrated by this system).</string>
+    <string name="notif_style_auto_island_desc">Automatically uses Dynamic Island (falls back to Live Update or Standard).</string>
+    <string name="notif_style_auto_live_desc">Automatically uses Android Live Updates in status bar (falls back to Standard).</string>
+    <string name="notif_style_island_desc">Displays live routing in HyperOS Dynamic Island &amp; Focus Notification.</string>
+    <string name="notif_style_live_desc" formatted="false">Displays a promoted Live Notification bar with direct −10% / +10% controls.</string>
+    <string name="notif_style_standard_desc">Shows a classic notification with volume bar and quick step buttons.</string>
+    <string name="notif_perm_enable_live">Enable Live Updates in system settings</string>
+    <string name="notif_perm_enable_island">Allow Focus notifications in system settings</string>
+    <string name="option_notif_target_title">Notification Bar Controls</string>
+    <string name="notif_target_external">App / External</string>
+    <string name="notif_target_speaker">Phone Speaker</string>
+    <string name="notif_target_external_desc" formatted="false">Notification bar and −10% / +10% buttons adjust the separated app volume.</string>
+    <string name="notif_target_speaker_desc" formatted="false">Notification bar and −10% / +10% buttons adjust your phone speaker volume.</string>
+
+    <!-- Quick Settings Tile & Overlay Panel -->
+    <string name="tile_label">Separate Sound</string>
+    <string name="tile_sub_off">Off</string>
+    <string name="tile_sub_active">%1$s → %2$s</string>
+    <string name="tile_sub_waiting">Waiting for device</string>
+    <string name="tile_sub_paused_wired">Paused (Wired)</string>
+    <string name="tile_sub_paused_call">Paused (In Call)</string>
+
+    <string name="quick_panel_title">Quick Audio Switcher</string>
+    <string name="quick_panel_open_settings">Full App Settings</string>
+    <string name="quick_panel_apps_heading">Quick Switch App</string>
+    <string name="quick_panel_more_apps">More</string>
+    <string name="quick_panel_hide_apps">Back</string>
+    <string name="quick_panel_badge_playing">Playing</string>
+    <string name="quick_panel_badge_audio">Audio</string>
+    <string name="quick_panel_badge_screen">On Screen</string>
+    <string name="quick_panel_badge_recent">Recent</string>
+    <string name="quick_panel_no_candidates">Tap More to pick an app to route to external audio.</string>
+    <string name="quick_panel_volumes_heading">Live Volumes</string>
+
+    <!-- Appearance (inside Help & About) -->
+    <string name="card_appearance_title">Appearance</string>
+    <string name="option_theme_title">Theme</string>
+    <string name="theme_system">Auto</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="option_dynamic_color_title">Wallpaper Colors (Dynamic)</string>
+    <string name="option_dynamic_color_desc">Match app accent colors to your system wallpaper</string>
+    <string name="action_close">Close</string>
+
+    <!-- Help & About -->
+    <string name="help_about_title">Help &amp; About</string>
+    <string name="help_quick_start_title">Quick Start Guide</string>
+    <string name="help_step_1_title">1. Pick App &amp; Connect Output</string>
+    <string name="help_step_1_desc">Choose the app you want to separate, connect Bluetooth, AUX, or USB-C audio, and turn on the main switch.</string>
+    <string name="help_step_2_title">2. Fast Switch Without Leaving Apps</string>
+    <string name="help_step_2_desc">Add the \"Separate Sound\" tile to your Quick Settings / Control Center, or tap \"Switch App\" in the notification to swap apps and adjust live volumes over any screen.</string>
+    <string name="help_step_3_title">3. Standard vs Phone First Mode</string>
+    <string name="help_step_3_desc">Standard keeps external audio as system default; Phone First makes your phone speaker the default (hardware buttons control your phone while only the picked app plays on your Bluetooth/external speaker).</string>
+
+    <string name="help_backends_title">Root vs Shizuku</string>
+    <string name="help_root_desc">Root (UID 1000): Full separation, live speaker &amp; external sliders, and automatic concurrent playback across Android 12–16+ ROMs.</string>
+    <string name="help_shizuku_desc">Shizuku (UID 2000): Rootless mode supporting full audio separation, Phone First mode, Quick Switcher, and sliders. Concurrent playback depends on ROM support.</string>
+
+    <string name="about_section_title">About</string>
+    <string name="about_version_format">Version %1$s (%2$d)</string>
+    <string name="about_summary">Routes a selected app to external audio devices while keeping other sounds on your phone speaker.</string>
+</resources>

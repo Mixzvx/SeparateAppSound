@@ -1,0 +1,32 @@
+# Gradle & Build outputs
+.gradle/
+build/
+app/build/
+hiddenapi/build/
+.kotlin/
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# Local & IDE config
+local.properties
+*.iml
+.idea/
+.DS_Store
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Signing keystores & secrets (NEVER commit!)
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+
+# Local assistant workspace files
+.agents/
+AGENTS.md
+
+!gradle/wrapper/gradle-wrapper.jar
