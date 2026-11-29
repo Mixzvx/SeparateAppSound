@@ -43,7 +43,8 @@ fun MainScreen(
     apps: List<AppEntry>,
     iconLoader: (String) -> Drawable?,
     onToggleEnabled: (Boolean) -> Unit,
-    onSelectApp: (AppEntry) -> Unit,
+    onToggleApp: (AppEntry) -> Unit,
+    onRemoveApp: (AppEntry) -> Unit,
     onSelectRoutingDirection: (RoutingDirection) -> Unit,
     onToggleRouteAlertsToPhone: (Boolean) -> Unit,
     onSelectMicKey: (String?) -> Unit,
@@ -51,6 +52,7 @@ fun MainScreen(
     onSelectOutputMode: (ExternalOutputMode) -> Unit,
     onSelectNotificationMode: (NotificationDisplayMode) -> Unit,
     onSelectNotificationVolumeTarget: (VolumeControlTarget) -> Unit,
+    onToggleUseOwnAppNotificationIcon: (Boolean) -> Unit,
     onOpenNotificationPermission: () -> Unit,
     onSelectThemeMode: (ThemeMode) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
@@ -102,9 +104,10 @@ fun MainScreen(
             }
 
             SelectedAppCard(
-                selectedApp = status.selectedApp,
+                selectedApps = status.selectedApps,
                 iconLoader = iconLoader,
-                onOpenPicker = { showAppPicker = true }
+                onOpenPicker = { showAppPicker = true },
+                onRemoveApp = onRemoveApp
             )
 
             AudioRoutingCard(
@@ -116,6 +119,7 @@ fun MainScreen(
                 onSelectOutputMode = onSelectOutputMode,
                 onSelectNotificationMode = onSelectNotificationMode,
                 onSelectNotificationVolumeTarget = onSelectNotificationVolumeTarget,
+                onToggleUseOwnAppNotificationIcon = onToggleUseOwnAppNotificationIcon,
                 onOpenNotificationPermission = onOpenNotificationPermission,
                 onSelectPrivilegeMode = onSelectPrivilegeMode,
                 onToggleSeparateVolume = onToggleSeparateVolume,
@@ -128,14 +132,14 @@ fun MainScreen(
     }
 
     if (showAppPicker) {
+        val selectedPkgs = remember(status.selectedApps) {
+            status.selectedApps.map { it.packageName }.toSet()
+        }
         AppPickerFullDialog(
             apps = apps,
-            selectedPackage = status.selectedApp?.packageName,
+            selectedPackages = selectedPkgs,
             iconLoader = iconLoader,
-            onSelect = { app ->
-                onSelectApp(app)
-                showAppPicker = false
-            },
+            onToggleApp = onToggleApp,
             onDismiss = { showAppPicker = false }
         )
     }

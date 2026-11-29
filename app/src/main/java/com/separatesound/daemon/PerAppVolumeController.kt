@@ -27,16 +27,20 @@ class PerAppVolumeController(
     private var targetUids: Set<Int> = emptySet()
     private val touchedUids = HashSet<Int>()
     private var callbackRegistered = false
+    private var suspendedForCall = false
 
     var currentPercent: Int = 100
         private set
 
     val isActive: Boolean
+        get() = targetUids.isNotEmpty() && !suspendedForCall
+
+    val hasPreservedSession: Boolean
         get() = targetUids.isNotEmpty()
 
     private val playbackCallback = object : AudioManager.AudioPlaybackCallback() {
         override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>?) {
-            if (targetUids.isEmpty()) return
+            if (targetUids.isEmpty() || suspendedForCall) return
             applyPercentToConfigs(configs.orEmpty(), currentPercent)
         }
     }
@@ -48,25 +52,34 @@ class PerAppVolumeController(
             return
         }
 
+        suspendedForCall = false
         val removed = targetUids.filter { it !in nextSet }.toSet()
         if (removed.isNotEmpty()) {
             restoreUids(removed)
             touchedUids.removeAll(removed)
         }
 
-        val sameTargets = targetUids == nextSet
         targetUids = nextSet
-        if (!sameTargets) {
-            // Reset gain when switching target apps or starting Phone First cleanly.
-            currentPercent = 100
-        }
         registerCallbackIfNeeded()
         applyPercentToAll(currentPercent)
     }
 
+    fun suspendForCall() {
+        if (targetUids.isEmpty()) return
+        suspendedForCall = true
+        unregisterCallback()
+        val toRestore = HashSet<Int>(touchedUids.size + targetUids.size).apply {
+            addAll(touchedUids)
+            addAll(targetUids)
+        }
+        if (toRestore.isNotEmpty()) {
+            restoreUids(toRestore)
+        }
+    }
+
     fun setPercent(percent: Int): Int {
         currentPercent = percent.coerceIn(0, 100)
-        if (targetUids.isNotEmpty()) {
+        if (targetUids.isNotEmpty() && !suspendedForCall) {
             registerCallbackIfNeeded()
             applyPercentToAll(currentPercent)
         }
@@ -74,6 +87,7 @@ class PerAppVolumeController(
     }
 
     fun restoreAll() {
+        suspendedForCall = false
         unregisterCallback()
         val toRestore = HashSet<Int>(touchedUids.size + targetUids.size).apply {
             addAll(touchedUids)

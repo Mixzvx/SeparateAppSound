@@ -21,10 +21,11 @@ object QuickAppRanker {
     fun buildCandidates(
         sessions: List<DaemonProtocol.QuickSessionDto>,
         foregroundPackage: String?,
-        selectedPackage: String?,
+        selectedPackage: String? = null,
         recentPackages: List<String>,
         excludedPackage: String? = null,
-        maxCount: Int = DEFAULT_MAX_CANDIDATES
+        maxCount: Int = DEFAULT_MAX_CANDIDATES,
+        selectedPackages: List<String> = listOfNotNull(selectedPackage)
     ): List<QuickAppCandidate> {
         if (maxCount <= 0) return emptyList()
 
@@ -41,7 +42,7 @@ object QuickAppRanker {
         }
 
         val fg = foregroundPackage?.trim()?.takeIf { it.isNotEmpty() && it != excludedPackage }
-        val sel = selectedPackage?.trim()?.takeIf { it.isNotEmpty() && it != excludedPackage }
+        val selectedList = selectedPackages.map { it.trim() }.filter { it.isNotEmpty() && it != excludedPackage }
         val recentSet = LinkedHashSet<String>()
         for (pkg in recentPackages) {
             val trimmed = pkg.trim()
@@ -54,7 +55,7 @@ object QuickAppRanker {
         playingSet.forEach { orderedPkgs.add(it) }
         audioSessionSet.forEach { orderedPkgs.add(it) }
         if (fg != null) orderedPkgs.add(fg)
-        if (sel != null) orderedPkgs.add(sel)
+        selectedList.forEach { orderedPkgs.add(it) }
         recentSet.forEach { orderedPkgs.add(it) }
 
         val result = ArrayList<QuickAppCandidate>(minOf(maxCount, orderedPkgs.size))

@@ -126,7 +126,8 @@ class MainActivity : ComponentActivity() {
                     apps = installedApps,
                     iconLoader = { pkg -> repository.loadAppIcon(pkg) },
                     onToggleEnabled = ::onToggleEnabled,
-                    onSelectApp = ::onSelectApp,
+                    onToggleApp = ::onToggleApp,
+                    onRemoveApp = ::onRemoveApp,
                     onSelectRoutingDirection = ::onSelectRoutingDirection,
                     onToggleRouteAlertsToPhone = ::onToggleRouteAlertsToPhone,
                     onSelectMicKey = ::onSelectMicKey,
@@ -134,6 +135,7 @@ class MainActivity : ComponentActivity() {
                     onSelectOutputMode = ::onSelectOutputMode,
                     onSelectNotificationMode = ::onSelectNotificationMode,
                     onSelectNotificationVolumeTarget = ::onSelectNotificationVolumeTarget,
+                    onToggleUseOwnAppNotificationIcon = ::onToggleUseOwnAppNotificationIcon,
                     onOpenNotificationPermission = ::onOpenNotificationPermission,
                     onSelectThemeMode = ::onSelectThemeMode,
                     onToggleDynamicColor = ::onToggleDynamicColor,
@@ -182,11 +184,18 @@ class MainActivity : ComponentActivity() {
         SeparateSoundService.sync(this)
     }
 
-    private fun onSelectApp(app: AppEntry) {
-        SeparateSoundService.selectAppAndSync(
+    private fun onToggleApp(app: AppEntry) {
+        SeparateSoundService.toggleAppAndSync(
             context = this,
             packageName = app.packageName,
             autoEnable = false
+        )
+    }
+
+    private fun onRemoveApp(app: AppEntry) {
+        SeparateSoundService.removeAppAndSync(
+            context = this,
+            packageName = app.packageName
         )
     }
 
@@ -226,6 +235,11 @@ class MainActivity : ComponentActivity() {
     private fun onSelectNotificationVolumeTarget(target: VolumeControlTarget) {
         prefs.notificationVolumeTarget = target
         SeparateSoundService.updateNotificationVolumeTarget(this, target)
+    }
+
+    private fun onToggleUseOwnAppNotificationIcon(enabled: Boolean) {
+        prefs.useOwnAppNotificationIcon = enabled
+        SeparateSoundService.updateUseOwnAppNotificationIcon(this, enabled)
     }
 
     private fun onOpenNotificationPermission() {

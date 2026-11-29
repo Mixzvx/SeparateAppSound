@@ -11,6 +11,7 @@ import android.service.quicksettings.TileService
 import com.separatesound.R
 import com.separatesound.data.AppPrefs
 import com.separatesound.data.AppRepository
+import com.separatesound.data.formatCompactSummaryLabel
 import com.separatesound.ui.QuickPanelActivity
 
 class SeparateSoundTileService : TileService() {
@@ -44,8 +45,15 @@ class SeparateSoundTileService : TileService() {
         val status = SeparateSoundService.status.value
         val prefs = AppPrefs(this)
         val enabled = prefs.isEnabled || status.enabled
-        val appLabel = status.selectedApp?.label
-            ?: AppRepository(this).resolveApp(prefs.selectedPackage)?.label
+        val useOwnIcon = prefs.useOwnAppNotificationIcon || status.useOwnAppNotificationIcon
+        val resolvedApps = if (useOwnIcon) {
+            emptyList()
+        } else {
+            status.selectedApps.ifEmpty {
+                AppRepository(this).resolveApps(prefs.selectedPackages)
+            }
+        }
+        val appLabel = resolvedApps.formatCompactSummaryLabel()
         val audioManager = getSystemService(AudioManager::class.java)
         val snapshot = BluetoothAudioMonitor.scanOutputs(audioManager, prefs.externalOutputMode)
         val extLabel = snapshot.activeTargets.firstOrNull()?.name
@@ -60,7 +68,8 @@ class SeparateSoundTileService : TileService() {
                 status.pausedForCall -> getString(R.string.tile_sub_paused_call)
                 snapshot.pausedForWiredPrivacy -> getString(R.string.tile_sub_paused_wired)
                 snapshot.activeTargets.isEmpty() -> getString(R.string.tile_sub_waiting)
-                !appLabel.isNullOrBlank() -> getString(R.string.tile_sub_active, appLabel, extLabel)
+                useOwnIcon -> getString(R.string.tile_sub_active_anonymous, extLabel)
+                appLabel.isNotBlank() -> getString(R.string.tile_sub_active, appLabel, extLabel)
                 else -> getString(R.string.tile_sub_waiting)
             }
         }

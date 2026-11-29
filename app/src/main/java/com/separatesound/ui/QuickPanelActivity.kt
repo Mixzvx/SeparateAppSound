@@ -74,14 +74,14 @@ class QuickPanelActivity : ComponentActivity() {
                         SeparateSoundService.sync(this)
                     },
                     onPickQuickApp = { pkg ->
-                        SeparateSoundService.selectAppAndSync(
+                        SeparateSoundService.toggleAppAndSync(
                             context = this,
                             packageName = pkg,
                             autoEnable = true
                         )
                     },
                     onPickFromList = { app ->
-                        SeparateSoundService.selectAppAndSync(
+                        SeparateSoundService.toggleAppAndSync(
                             context = this,
                             packageName = app.packageName,
                             autoEnable = true

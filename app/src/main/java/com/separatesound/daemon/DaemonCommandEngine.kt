@@ -234,10 +234,13 @@ class DaemonCommandEngine(
     }
 
     private fun syncAppVolumeTargets() {
-        if (policyController.isActive && policyController.direction == RoutingDirection.PHONE_DEFAULT) {
-            appVolumeController.setTargets(policyController.separatedUids)
-        } else {
-            appVolumeController.restoreAll()
+        when {
+            policyController.isActive && policyController.direction == RoutingDirection.PHONE_DEFAULT ->
+                appVolumeController.setTargets(policyController.separatedUids)
+            policyController.isPausedForCall && policyController.direction == RoutingDirection.PHONE_DEFAULT ->
+                appVolumeController.suspendForCall()
+            else ->
+                appVolumeController.restoreAll()
         }
     }
 

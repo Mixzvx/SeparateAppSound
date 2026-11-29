@@ -54,6 +54,7 @@ import com.separatesound.data.MicScope
 import com.separatesound.data.QuickAppCandidate
 import com.separatesound.data.RoutingDirection
 import com.separatesound.data.ServiceStatus
+import com.separatesound.data.formatCompactSummaryLabel
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -134,6 +135,9 @@ internal fun QuickPanelOverlay(
                             Text(stringResource(R.string.quick_panel_hide_apps))
                         }
                     }
+                    val selectedPkgs = remember(status.selectedApps) {
+                        status.selectedApps.map { it.packageName }.toSet()
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -141,17 +145,17 @@ internal fun QuickPanelOverlay(
                     ) {
                         AppPickerSheetContent(
                             apps = installedApps,
-                            selectedPackage = status.selectedApp?.packageName,
+                            selectedPackages = selectedPkgs,
                             iconLoader = iconLoader,
                             horizontalPadding = 0.dp,
                             searchBarColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            onSelect = { app ->
-                                onPickFromList(app)
-                                showAllApps = false
-                            }
+                            onToggle = onPickFromList
                         )
                     }
                 } else {
+                    val selectedPkgs = remember(status.selectedApps) {
+                        status.selectedApps.map { it.packageName }.toSet()
+                    }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -190,7 +194,7 @@ internal fun QuickPanelOverlay(
                                     QuickAppChip(
                                         candidate = candidate,
                                         label = resolveLabel(candidate.packageName),
-                                        selected = status.selectedApp?.packageName == candidate.packageName,
+                                        selected = candidate.packageName in selectedPkgs,
                                         iconLoader = iconLoader,
                                         onClick = { onPickQuickApp(candidate.packageName) }
                                     )
@@ -250,10 +254,11 @@ private fun QuickPanelHeader(
 ) {
     val extName = status.externalDevices.firstOrNull()?.name
         ?: stringResource(R.string.volume_external_fallback)
+    val appsLabel = status.selectedApps.formatCompactSummaryLabel(stringResource(R.string.app_name))
     val subtitle = when {
         status.routingActive -> stringResource(
             R.string.tile_sub_active,
-            status.selectedApp?.label ?: stringResource(R.string.app_name),
+            appsLabel,
             extName
         )
         status.enabled && status.pausedForCall -> stringResource(R.string.status_paused_call_title)

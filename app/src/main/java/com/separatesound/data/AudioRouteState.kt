@@ -148,6 +148,7 @@ data class ServiceStatus(
     val dynamicColor: Boolean = false,
     val notificationMode: NotificationDisplayMode = NotificationDisplayMode.AUTO,
     val notificationVolumeTarget: VolumeControlTarget = VolumeControlTarget.EXTERNAL_APP,
+    val useOwnAppNotificationIcon: Boolean = false,
     val notificationCapabilities: NotificationCapabilities = NotificationCapabilities(),
     val privilegeMode: PrivilegeMode = PrivilegeMode.AUTO,
     val privilegeStatus: PrivilegeStatus = PrivilegeStatus.CHECKING,
@@ -169,8 +170,24 @@ data class ServiceStatus(
     val routingActive: Boolean = false,
     val multiFocusActive: Boolean = false,
     val daemonUid: Int? = null,
-    val selectedApp: AppEntry? = null,
+    val selectedApps: List<AppEntry> = emptyList(),
     val speakerLabel: String? = null,
     val lastError: String? = null,
     val rootAvailable: Boolean? = null
-)
+) {
+    val selectedApp: AppEntry?
+        get() = selectedApps.firstOrNull()
+}
+
+fun List<AppEntry>.formatSummaryLabel(fallback: String = ""): String = when (size) {
+    0 -> fallback
+    1 -> first().label
+    2 -> "${this[0].label}, ${this[1].label}"
+    else -> "${first().label} +${size - 1}"
+}
+
+fun List<AppEntry>.formatCompactSummaryLabel(fallback: String = ""): String = when (size) {
+    0 -> fallback
+    1 -> first().label
+    else -> "${first().label} +${size - 1}"
+}

@@ -7,12 +7,15 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.drawable.toBitmap
 import com.separatesound.R
 import com.separatesound.data.AppPrefs
 import com.separatesound.data.NotificationDisplayMode
 import com.separatesound.data.RoutingDirection
 import com.separatesound.data.ServiceStatus
 import com.separatesound.data.VolumeControlTarget
+import com.separatesound.data.formatCompactSummaryLabel
+import com.separatesound.data.formatSummaryLabel
 import com.separatesound.ui.QuickPanelActivity
 
 /** Builds and updates the foreground routing/mic notification (Standard, Live Update, HyperOS Island). */
@@ -53,14 +56,22 @@ internal class ServiceNotificationController(
     }
 
     fun buildActiveText(current: ServiceStatus): String {
-        val appName = current.selectedApp?.label ?: service.getString(R.string.app_name)
         val extName = current.externalDevices.firstOrNull()?.name
             ?: service.getString(R.string.volume_external_fallback)
+        if (current.useOwnAppNotificationIcon || prefs.useOwnAppNotificationIcon) {
+            return when (current.routingDirection) {
+                RoutingDirection.EXTERNAL_DEFAULT ->
+                    service.getString(R.string.notif_active_anonymous_format, extName)
+                RoutingDirection.PHONE_DEFAULT ->
+                    service.getString(R.string.notif_active_phone_first_anonymous_format, extName)
+            }
+        }
+        val appsLabel = current.selectedApps.formatSummaryLabel(service.getString(R.string.app_name))
         return when (current.routingDirection) {
             RoutingDirection.EXTERNAL_DEFAULT ->
-                service.getString(R.string.notif_active_format, appName, extName)
+                service.getString(R.string.notif_active_format, appsLabel, extName)
             RoutingDirection.PHONE_DEFAULT ->
-                service.getString(R.string.notif_active_phone_first_format, appName, extName)
+                service.getString(R.string.notif_active_phone_first_format, appsLabel, extName)
         }
     }
 
@@ -122,10 +133,15 @@ internal class ServiceNotificationController(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val selectedApp = currentStatus.selectedApp
+        val selectedApps = currentStatus.selectedApps
+        val primaryApp = currentStatus.selectedApp
+        val useOwnIcon = currentStatus.useOwnAppNotificationIcon || prefs.useOwnAppNotificationIcon
+        val compactAppsLabel = if (useOwnIcon) null else selectedApps.formatCompactSummaryLabel()
+            .takeIf { it.isNotEmpty() }
+        val appDrawable = FolderIconRenderer.buildAppOrFolderDrawable(service, selectedApps, useOwnIcon)
         val extName = currentStatus.externalDevices.firstOrNull()?.name
         val routingActive = currentStatus.routingActive
-        val targetPkg = selectedApp?.packageName ?: prefs.selectedPackage
+        val targetPkg = primaryApp?.packageName ?: prefs.selectedPackage
         val volumeTarget = prefs.resolveVolumeTarget(targetPkg)
         val useSpeakerBar = volumeTarget == VolumeControlTarget.PHONE_SPEAKER &&
             (currentStatus.volumes.speakerSupported || currentStatus.daemonRunning)
@@ -143,18 +159,22 @@ internal class ServiceNotificationController(
         val volUpTitle = service.getString(R.string.notif_action_vol_up)
 
         val title = when {
-            routingActive && selectedApp != null && !extName.isNullOrBlank() ->
-                "${selectedApp.label} → $extName"
+            routingActive && useOwnIcon && !extName.isNullOrBlank() ->
+                service.getString(R.string.notif_routing_to, extName)
+            routingActive && compactAppsLabel != null && !extName.isNullOrBlank() ->
+                "$compactAppsLabel → $extName"
             !routingActive && currentStatus.micActive && !currentStatus.activeMicLabel.isNullOrBlank() ->
                 service.getString(R.string.notif_mic_only_format, currentStatus.activeMicLabel)
             else ->
-                selectedApp?.label ?: service.getString(R.string.app_name)
+                compactAppsLabel ?: service.getString(R.string.app_name)
         }
 
         val shortTargetLabel = if (useSpeakerBar) {
             service.getString(R.string.notif_target_short_speaker)
+        } else if (!useOwnIcon && selectedApps.size == 1 && primaryApp != null) {
+            primaryApp.label
         } else {
-            selectedApp?.label ?: service.getString(R.string.notif_target_short_app)
+            service.getString(R.string.notif_target_short_app)
         }
 
         val displayContent = when {
@@ -169,7 +189,7 @@ internal class ServiceNotificationController(
         }
 
         val pillText = HyperIslandPayloadBuilder.buildShortPillText(
-            appLabel = selectedApp?.label,
+            appLabel = compactAppsLabel,
             externalName = extName,
             routingActive = routingActive,
             fallbackLabel = service.getString(R.string.notif_pill_idle),
@@ -185,6 +205,10 @@ internal class ServiceNotificationController(
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+
+        appDrawable?.let { d ->
+            runCatching { builder.setLargeIcon(d.toBitmap(96, 96)) }
+        }
 
         if (showVolumeControls) {
             builder
@@ -225,9 +249,6 @@ internal class ServiceNotificationController(
                 builder
                     .setStyle(NotificationCompat.BigTextStyle().bigText(displayContent))
                     .setCategory(NotificationCompat.CATEGORY_STATUS)
-                val appDrawable = selectedApp?.packageName?.let { pkg ->
-                    runCatching { service.packageManager.getApplicationIcon(pkg) }.getOrNull()
-                }
                 val rightTitle = when {
                     !extName.isNullOrBlank() -> extName
                     !routingActive && currentStatus.micActive && !currentStatus.activeMicLabel.isNullOrBlank() ->

@@ -14,9 +14,60 @@ class AppPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_ENABLED, value).apply()
 
+    var selectedPackages: List<String>
+        get() {
+            val raw = prefs.getString(KEY_SELECTED_PACKAGES, null)
+            if (raw != null) {
+                val arr = runCatching { JSONArray(raw) }.getOrNull()
+                if (arr != null) {
+                    val out = ArrayList<String>(arr.length())
+                    for (i in 0 until arr.length()) {
+                        val pkg = arr.optString(i).trim()
+                        if (pkg.isNotEmpty() && pkg !in out) out.add(pkg)
+                    }
+                    return out
+                }
+            }
+            val legacy = prefs.getString(KEY_SELECTED_PACKAGE, null)?.trim().orEmpty()
+            return if (legacy.isNotEmpty()) listOf(legacy) else emptyList()
+        }
+        set(value) {
+            val clean = value.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            val arr = JSONArray().apply { clean.forEach { put(it) } }
+            prefs.edit()
+                .putString(KEY_SELECTED_PACKAGES, arr.toString())
+                .putString(KEY_SELECTED_PACKAGE, clean.firstOrNull())
+                .apply()
+        }
+
     var selectedPackage: String?
-        get() = prefs.getString(KEY_SELECTED_PACKAGE, null)
-        set(value) = prefs.edit().putString(KEY_SELECTED_PACKAGE, value).apply()
+        get() = selectedPackages.firstOrNull()
+        set(value) {
+            val clean = value?.trim().orEmpty()
+            selectedPackages = if (clean.isNotEmpty()) listOf(clean) else emptyList()
+        }
+
+    fun toggleSelectedPackage(packageName: String): List<String> {
+        val pkg = packageName.trim()
+        if (pkg.isEmpty()) return selectedPackages
+        val cur = selectedPackages
+        val updated = if (pkg in cur) {
+            cur.filterNot { it == pkg }
+        } else {
+            cur + pkg
+        }
+        selectedPackages = updated
+        if (pkg in updated) recordRecentPackage(pkg)
+        return updated
+    }
+
+    fun removeSelectedPackage(packageName: String): List<String> {
+        val pkg = packageName.trim()
+        if (pkg.isEmpty()) return selectedPackages
+        val updated = selectedPackages.filterNot { it == pkg }
+        selectedPackages = updated
+        return updated
+    }
 
     var recentPackages: List<String>
         get() {
@@ -168,10 +219,15 @@ class AppPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_SEPARATE_VOLUME, false)
         set(value) = prefs.edit().putBoolean(KEY_SEPARATE_VOLUME, value).apply()
 
+    var useOwnAppNotificationIcon: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_USE_OWN_ICON, false)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_USE_OWN_ICON, value).apply()
+
     private companion object {
         const val PREFS_NAME = "separate_sound_prefs"
         const val KEY_ENABLED = "enabled"
         const val KEY_SELECTED_PACKAGE = "selected_package"
+        const val KEY_SELECTED_PACKAGES = "selected_packages"
         const val KEY_RECENT_PACKAGES = "recent_packages"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_DYNAMIC_COLOR = "dynamic_color"
@@ -185,6 +241,7 @@ class AppPrefs(context: Context) {
         const val KEY_SELECTED_MIC_KEY = "selected_mic_key"
         const val KEY_MIC_SCOPE = "mic_scope"
         const val KEY_SEPARATE_VOLUME = "separate_volume_enabled"
+        const val KEY_NOTIF_USE_OWN_ICON = "notif_use_own_icon"
         const val MAX_RECENT_PACKAGES = 8
     }
 }

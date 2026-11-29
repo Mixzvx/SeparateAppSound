@@ -17,6 +17,9 @@
     <string name="notif_applying">Activating routing for %1$s…</string>
     <string name="notif_active_format">%1$s → %2$s | Others → Speaker</string>
     <string name="notif_active_phone_first_format">%1$s → %2$s | Phone Normal</string>
+    <string name="notif_active_anonymous_format">Audio → %1$s | Others → Speaker</string>
+    <string name="notif_active_phone_first_anonymous_format">Audio → %1$s | Phone Normal</string>
+    <string name="notif_routing_to">Audio → %1$s</string>
     <string name="notif_mic_only_format">Active Mic: %1$s</string>
     <string name="notif_mic_waiting">Selected microphone disconnected (using system default)</string>
     <string name="notif_error_format">Routing error: %1$s</string>
@@ -66,12 +69,16 @@
 
     <!-- App Selection -->
     <string name="card_selected_app_title">App on External Audio</string>
-    <string name="btn_choose_app">Choose App</string>
+    <string name="card_selected_apps_title">Apps on External Audio</string>
+    <string name="btn_choose_app">Choose Apps</string>
     <string name="btn_change_app">Change</string>
+    <string name="btn_manage_apps">Manage</string>
+    <string name="action_done">Done</string>
     <string name="no_app_selected">None selected</string>
     <string name="search_apps_hint">Search apps…</string>
     <string name="clear_search">Clear</string>
     <string name="picker_apps_count">%1$d apps</string>
+    <string name="picker_selected_count">%1$d selected</string>
 
     <!-- Options Card -->
     <string name="card_options_title">Routing &amp; Controls</string>
@@ -129,11 +136,14 @@
     <string name="notif_target_speaker">Phone Speaker</string>
     <string name="notif_target_external_desc" formatted="false">Notification bar and −10% / +10% buttons adjust the separated app volume.</string>
     <string name="notif_target_speaker_desc" formatted="false">Notification bar and −10% / +10% buttons adjust your phone speaker volume.</string>
+    <string name="option_notif_use_self_icon_title">Use Separate Sound Icon</string>
+    <string name="option_notif_use_self_icon_desc">Show this app\'s icon and name in notifications</string>
 
     <!-- Quick Settings Tile & Overlay Panel -->
     <string name="tile_label">Separate Sound</string>
     <string name="tile_sub_off">Off</string>
     <string name="tile_sub_active">%1$s → %2$s</string>
+    <string name="tile_sub_active_anonymous">Active • %1$s</string>
     <string name="tile_sub_waiting">Waiting for device</string>
     <string name="tile_sub_paused_wired">Paused (Wired)</string>
     <string name="tile_sub_paused_call">Paused (In Call)</string>

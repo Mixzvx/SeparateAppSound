@@ -26,17 +26,17 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,9 +70,9 @@ import com.separatesound.data.AppEntry
 @Composable
 fun AppPickerFullDialog(
     apps: List<AppEntry>,
-    selectedPackage: String?,
+    selectedPackages: Set<String>,
     iconLoader: (String) -> Drawable?,
-    onSelect: (AppEntry) -> Unit,
+    onToggleApp: (AppEntry) -> Unit,
     onDismiss: () -> Unit
 ) {
     Dialog(
@@ -102,6 +102,14 @@ fun AppPickerFullDialog(
                                     contentDescription = stringResource(R.string.action_close)
                                 )
                             }
+                        },
+                        actions = {
+                            TextButton(onClick = onDismiss) {
+                                Text(
+                                    text = stringResource(R.string.action_done),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     )
                 }
@@ -115,9 +123,9 @@ fun AppPickerFullDialog(
                 ) {
                     AppPickerSheetContent(
                         apps = apps,
-                        selectedPackage = selectedPackage,
+                        selectedPackages = selectedPackages,
                         iconLoader = iconLoader,
-                        onSelect = onSelect
+                        onToggle = onToggleApp
                     )
                 }
             }
@@ -128,20 +136,28 @@ fun AppPickerFullDialog(
 @Composable
 fun AppPickerSheetContent(
     apps: List<AppEntry>,
-    selectedPackage: String?,
+    selectedPackages: Set<String>,
     iconLoader: (String) -> Drawable?,
     horizontalPadding: Dp = 16.dp,
     searchBarColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    onSelect: (AppEntry) -> Unit
+    onToggle: (AppEntry) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
+    val pinnedAtOpen = remember { selectedPackages.toSet() }
     val listState = rememberLazyListState()
-    val filteredApps = remember(apps, query) {
+    val filteredApps = remember(apps, query, pinnedAtOpen) {
         val q = query.trim().lowercase()
-        if (q.isEmpty()) apps
-        else apps.filter {
-            it.label.lowercase().contains(q) || it.packageName.lowercase().contains(q)
+        val matched = if (q.isEmpty()) {
+            apps
+        } else {
+            apps.filter {
+                it.label.lowercase().contains(q) || it.packageName.lowercase().contains(q)
+            }
         }
+        matched.sortedWith(
+            compareByDescending<AppEntry> { it.packageName in pinnedAtOpen }
+                .thenBy { it.label.lowercase() }
+        )
     }
 
     LaunchedEffect(query) {
@@ -162,12 +178,27 @@ fun AppPickerSheetContent(
         )
 
         Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = stringResource(R.string.picker_apps_count, filteredApps.size),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.picker_apps_count, filteredApps.size),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (selectedPackages.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.picker_selected_count, selectedPackages.size),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
         Spacer(modifier = Modifier.height(6.dp))
 
         LazyColumn(
@@ -185,9 +216,9 @@ fun AppPickerSheetContent(
             ) { app ->
                 AppRow(
                     app = app,
-                    selected = selectedPackage == app.packageName,
+                    selected = app.packageName in selectedPackages,
                     iconLoader = iconLoader,
-                    onClick = { onSelect(app) }
+                    onClick = { onToggle(app) }
                 )
             }
         }
@@ -325,18 +356,10 @@ fun AppRow(
                 )
             }
 
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            } else {
-                RadioButton(
-                    selected = false,
-                    onClick = onClick
-                )
-            }
+            Checkbox(
+                checked = selected,
+                onCheckedChange = { onClick() }
+            )
         }
     }
 }

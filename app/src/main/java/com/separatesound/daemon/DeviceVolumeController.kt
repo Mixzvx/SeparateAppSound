@@ -74,7 +74,7 @@ class DeviceVolumeController(private val context: Context) {
         }
 
         val externalPct: Int? = when {
-            appVolumeController?.isActive == true -> appVolumeController.currentPercent
+            appVolumeController?.hasPreservedSession == true -> appVolumeController.currentPercent
             externalDeviceType <= 0 -> null
             externalDeviceType in activeTypes -> streamPct
             api != null && service != null -> {
@@ -111,7 +111,7 @@ class DeviceVolumeController(private val context: Context) {
             ?: return VolumeSnapshot(100, 100, supported = false)
 
         val clamped = percent.coerceIn(0, 100)
-        if (deviceType != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER && appVolumeController?.isActive == true) {
+        if (deviceType != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER && appVolumeController?.hasPreservedSession == true) {
             appVolumeController.setPercent(clamped)
             return getVolumes(externalDeviceType, externalAddress, appVolumeController)
         }

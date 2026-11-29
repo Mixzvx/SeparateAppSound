@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,11 +18,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -42,6 +46,7 @@ import com.separatesound.data.ExternalOutputMode
 import com.separatesound.data.PrivilegeStatus
 import com.separatesound.data.RoutingDirection
 import com.separatesound.data.ServiceStatus
+import com.separatesound.data.formatSummaryLabel
 
 @Composable
 internal fun StatusCard(
@@ -61,7 +66,7 @@ internal fun StatusCard(
         status.routingActive -> stringResource(R.string.status_active_title)
         status.enabled && status.pausedForWiredPrivacy -> stringResource(R.string.status_paused_wired_title)
         status.enabled && status.pausedForCall -> stringResource(R.string.status_paused_call_title)
-        status.enabled && status.selectedApp == null -> stringResource(R.string.status_waiting_app_title)
+        status.enabled && status.selectedApps.isEmpty() -> stringResource(R.string.status_waiting_app_title)
         status.enabled && status.externalDevices.isEmpty() -> stringResource(R.string.status_waiting_device_title)
         status.enabled -> stringResource(R.string.status_starting_title)
         else -> stringResource(R.string.status_idle_title)
@@ -69,6 +74,7 @@ internal fun StatusCard(
 
     val primaryExternalName = status.externalDevices.firstOrNull()?.name
         ?: stringResource(R.string.volume_external_fallback)
+    val appsSummary = status.selectedApps.formatSummaryLabel(stringResource(R.string.volume_external_fallback))
 
     val subtitleText = when {
         status.routingActive -> stringResource(
@@ -77,7 +83,7 @@ internal fun StatusCard(
             } else {
                 R.string.status_active_sub
             },
-            status.selectedApp?.label ?: stringResource(R.string.volume_external_fallback),
+            appsSummary,
             primaryExternalName
         )
         status.enabled && status.pausedForWiredPrivacy -> stringResource(R.string.status_paused_wired_sub)
@@ -89,7 +95,7 @@ internal fun StatusCard(
                 stringResource(R.string.status_waiting_ext_sub)
             }
         }
-        status.selectedApp != null -> stringResource(R.string.status_selected_sub, status.selectedApp.label)
+        status.selectedApps.isNotEmpty() -> stringResource(R.string.status_selected_sub, appsSummary)
         else -> stringResource(R.string.status_pick_sub)
     }
 
@@ -195,12 +201,15 @@ internal fun StatusCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SelectedAppCard(
-    selectedApp: AppEntry?,
+    selectedApps: List<AppEntry>,
     iconLoader: (String) -> Drawable?,
-    onOpenPicker: () -> Unit
+    onOpenPicker: () -> Unit,
+    onRemoveApp: (AppEntry) -> Unit
 ) {
+    val primary = selectedApps.firstOrNull()
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -209,72 +218,138 @@ internal fun SelectedAppCard(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(16.dp)
         ) {
-            if (selectedApp != null) {
-                AppIcon(packageName = selectedApp.packageName, iconLoader = iconLoader, sizeDp = 44)
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.card_selected_app_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = selectedApp.label,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = selectedApp.packageName,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (primary != null) {
+                    if (selectedApps.size > 1) {
+                        MultiAppFolderIcon(
+                            apps = selectedApps,
+                            iconLoader = iconLoader,
+                            sizeDp = 48
+                        )
+                    } else {
+                        AppIcon(packageName = primary.packageName, iconLoader = iconLoader, sizeDp = 44)
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.card_selected_apps_title),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        if (selectedApps.size == 1) {
+                            Text(
+                                text = primary.label,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = primary.packageName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(R.string.picker_selected_count, selectedApps.size),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = selectedApps.joinToString(", ") { it.label },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_speaker_bt),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.card_selected_apps_title),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = stringResource(R.string.no_app_selected),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_speaker_bt),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
+
+                Spacer(modifier = Modifier.width(8.dp))
+                FilledTonalButton(onClick = onOpenPicker) {
                     Text(
-                        text = stringResource(R.string.card_selected_app_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = stringResource(R.string.no_app_selected),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Medium
+                        text = stringResource(
+                            if (selectedApps.isEmpty()) R.string.btn_choose_app else R.string.btn_manage_apps
+                        )
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
-            FilledTonalButton(onClick = onOpenPicker) {
-                Text(
-                    text = stringResource(
-                        if (selectedApp == null) R.string.btn_choose_app else R.string.btn_change_app
-                    )
-                )
+            if (selectedApps.size > 1) {
+                Spacer(modifier = Modifier.height(10.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    selectedApps.forEach { app ->
+                        InputChip(
+                            selected = true,
+                            onClick = { onRemoveApp(app) },
+                            label = {
+                                Text(
+                                    text = app.label,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            leadingIcon = {
+                                AppIcon(
+                                    packageName = app.packageName,
+                                    iconLoader = iconLoader,
+                                    sizeDp = 18
+                                )
+                            },
+                            trailingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        )
+                    }
+                }
             }
         }
     }

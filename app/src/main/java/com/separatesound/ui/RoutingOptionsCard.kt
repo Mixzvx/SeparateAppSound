@@ -45,6 +45,7 @@ internal fun AudioRoutingCard(
     onSelectOutputMode: (ExternalOutputMode) -> Unit,
     onSelectNotificationMode: (NotificationDisplayMode) -> Unit,
     onSelectNotificationVolumeTarget: (VolumeControlTarget) -> Unit,
+    onToggleUseOwnAppNotificationIcon: (Boolean) -> Unit,
     onOpenNotificationPermission: () -> Unit,
     onSelectPrivilegeMode: (PrivilegeMode) -> Unit,
     onToggleSeparateVolume: (Boolean) -> Unit,
@@ -189,6 +190,31 @@ internal fun AudioRoutingCard(
                 selectedTarget = status.notificationVolumeTarget,
                 onSelectTarget = onSelectNotificationVolumeTarget
             )
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.option_notif_use_self_icon_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = stringResource(R.string.option_notif_use_self_icon_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Switch(
+                    checked = status.useOwnAppNotificationIcon,
+                    onCheckedChange = onToggleUseOwnAppNotificationIcon
+                )
+            }
 
             Spacer(modifier = Modifier.height(14.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))

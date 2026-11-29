@@ -31,6 +31,7 @@ import com.separatesound.data.PrivilegeStatus
 import com.separatesound.data.RoutingDirection
 import com.separatesound.data.ServiceStatus
 import com.separatesound.data.VolumeControlTarget
+import com.separatesound.data.formatCompactSummaryLabel
 import com.separatesound.root.DaemonClient
 import com.separatesound.root.EngineTransport
 import com.separatesound.root.PrivilegeChecker
@@ -46,7 +47,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 class SeparateSoundService : Service() {
     private data class DaemonRoutingConfig(
-        val uid: Int,
+        val uids: List<Int>,
         val direction: RoutingDirection,
         val extDeviceType: Int,
         val extAddress: String,
@@ -102,6 +103,8 @@ class SeparateSoundService : Service() {
     private var pendingSpeakerVolumePercent: Int? = null
     @Volatile
     private var pendingExternalVolumePercent: Int? = null
+    @Volatile
+    private var savedPhoneFirstAppVolume: Int? = null
     private val localVolumeSeq = AtomicLong(0L)
     @Volatile
     private var lastAckedVolumeSeq: Long = 0L
@@ -278,11 +281,13 @@ class SeparateSoundService : Service() {
         val selectedMicKey = prefs.selectedMicKey
         val micScope = prefs.micScope
         val separateVol = prefs.separateVolumeEnabled
-        val selectedPkg = prefs.selectedPackage
-        if (!selectedPkg.isNullOrBlank()) {
-            prefs.recordRecentPackage(selectedPkg)
+        if (!enabled || routingDirection != RoutingDirection.PHONE_DEFAULT) {
+            savedPhoneFirstAppVolume = null
         }
-        val selectedApp = repository.resolveApp(selectedPkg)
+        val selectedPkgs = prefs.selectedPackages
+        selectedPkgs.forEach { prefs.recordRecentPackage(it) }
+        val selectedApps = repository.resolveApps(selectedPkgs)
+        val primaryApp = selectedApps.firstOrNull()
         val snapshot = BluetoothAudioMonitor.scanOutputs(audioManager, outputMode)
         val availableMics = BluetoothAudioMonitor.scanInputMics(audioManager)
         val resolvedMic = selectedMicKey?.let { key -> availableMics.firstOrNull { it.key == key } }
@@ -303,7 +308,7 @@ class SeparateSoundService : Service() {
         }
 
         val notifCaps = NotificationCapabilitiesHelper.detect(this)
-        val volumeTarget = prefs.resolveVolumeTarget(selectedApp?.packageName ?: selectedPkg)
+        val volumeTarget = prefs.resolveVolumeTarget(primaryApp?.packageName ?: selectedPkgs.firstOrNull())
 
         _status.update { cur ->
             val spkSup = if (enabled && daemonReady && activeTransport?.isRunning == true) {
@@ -333,7 +338,8 @@ class SeparateSoundService : Service() {
                 externalDevices = snapshot.activeTargets,
                 pausedForWiredPrivacy = snapshot.pausedForWiredPrivacy,
                 separateVolumeEnabled = separateVol,
-                selectedApp = selectedApp,
+                useOwnAppNotificationIcon = prefs.useOwnAppNotificationIcon,
+                selectedApps = selectedApps,
                 volumes = cur.volumes.copy(
                     externalPercent = liveExternalPct ?: cur.volumes.externalPercent,
                     speakerSupported = spkSup,
@@ -345,8 +351,9 @@ class SeparateSoundService : Service() {
         }
         SeparateSoundTileService.requestSync(this)
 
+        val selectedUids = selectedApps.map { it.uid }.distinct()
         val extDevice = currentExternalDevice
-        val needsOutputRouting = enabled && selectedApp != null && !snapshot.pausedForWiredPrivacy && extDevice != null
+        val needsOutputRouting = enabled && selectedUids.isNotEmpty() && !snapshot.pausedForWiredPrivacy && extDevice != null
         val needsMicControl = resolvedMic != null
 
         if (!needsOutputRouting && !needsMicControl) {
@@ -356,7 +363,7 @@ class SeparateSoundService : Service() {
                 return
             }
             val waitingMsg = when {
-                selectedApp == null -> getString(R.string.notif_select_app)
+                selectedApps.isEmpty() -> getString(R.string.notif_select_app)
                 snapshot.pausedForWiredPrivacy -> getString(R.string.notif_paused_wired)
                 outputMode == ExternalOutputMode.BLUETOOTH_ONLY -> getString(R.string.notif_waiting_bluetooth)
                 else -> getString(R.string.notif_waiting_external)
@@ -382,7 +389,7 @@ class SeparateSoundService : Service() {
 
         val desiredConfig = if (needsOutputRouting) {
             DaemonRoutingConfig(
-                uid = selectedApp!!.uid,
+                uids = selectedUids,
                 direction = routingDirection,
                 extDeviceType = extDevice!!.deviceType,
                 extAddress = extDevice.address,
@@ -428,8 +435,12 @@ class SeparateSoundService : Service() {
                 updateNotification(getString(R.string.notif_root_failed))
                 return
             }
-            val startMsg = if (needsOutputRouting && selectedApp != null) {
-                getString(R.string.notif_applying, selectedApp.label)
+            val startMsg = if (needsOutputRouting && selectedApps.isNotEmpty()) {
+                getString(
+                    R.string.notif_applying,
+                    if (prefs.useOwnAppNotificationIcon) getString(R.string.app_name)
+                    else selectedApps.formatCompactSummaryLabel()
+                )
             } else {
                 getString(R.string.notif_mic_only_format, resolvedMic?.name.orEmpty())
             }
@@ -439,7 +450,7 @@ class SeparateSoundService : Service() {
                 forceUidRefresh = false
                 val sent = transport.sendCommand(
                     DaemonProtocol.updateUidsCommand(
-                        uids = intArrayOf(desiredConfig.uid),
+                        uids = desiredConfig.uids.toIntArray(),
                         direction = desiredConfig.direction.name,
                         extDeviceType = desiredConfig.extDeviceType,
                         extAddress = desiredConfig.extAddress,
@@ -498,6 +509,9 @@ class SeparateSoundService : Service() {
 
     private fun setDeviceVolumeLocked(isSpeaker: Boolean, percent: Int, seq: Long = 0L) {
         val clamped = percent.coerceIn(0, 100)
+        if (!isSpeaker && prefs.routingDirection == RoutingDirection.PHONE_DEFAULT) {
+            savedPhoneFirstAppVolume = clamped
+        }
         val transport = activeTransport
         if (transport == null || !daemonReady || !transport.isRunning) {
             if (shouldAllowDirectStreamFallback(isSpeaker, prefs.isEnabled, _status.value.routingActive, prefs.routingDirection)) {
@@ -547,7 +561,11 @@ class SeparateSoundService : Service() {
     }
 
     private fun flushPendingVolumesLocked() {
-        val extPct = pendingExternalVolumePercent
+        val extPct = pendingExternalVolumePercent ?: if (prefs.routingDirection == RoutingDirection.PHONE_DEFAULT) {
+            savedPhoneFirstAppVolume
+        } else {
+            null
+        }
         val spkPct = pendingSpeakerVolumePercent
         val seq = localVolumeSeq.get()
         if (extPct != null) {
@@ -600,7 +618,7 @@ class SeparateSoundService : Service() {
                     if (cfg != null) {
                         val sent = activeTransport?.sendCommand(
                             DaemonProtocol.startCommand(
-                                uids = intArrayOf(cfg.uid),
+                                uids = cfg.uids.toIntArray(),
                                 direction = cfg.direction.name,
                                 extDeviceType = cfg.extDeviceType,
                                 extAddress = cfg.extAddress,
@@ -648,6 +666,12 @@ class SeparateSoundService : Service() {
                     )
                 }
                 if (active) {
+                    val hasVolumeToRestore = pendingExternalVolumePercent != null ||
+                        pendingSpeakerVolumePercent != null ||
+                        (appliedDir == RoutingDirection.PHONE_DEFAULT && savedPhoneFirstAppVolume != null)
+                    if (hasVolumeToRestore) {
+                        localVolumeSeq.incrementAndGet()
+                    }
                     updateNotification(buildActiveNotificationText(_status.value))
                     worker.execute {
                         flushPendingVolumesLocked()
@@ -689,16 +713,35 @@ class SeparateSoundService : Service() {
                 val supported = json.optBoolean("supported", false)
                 val spkSupported = json.optBoolean("speakerSupported", supported)
                 val extSupported = json.optBoolean("externalSupported", supported)
-                val info = DeviceVolumeInfo(
-                    speakerPercent = json.optInt("speakerPercent", 100),
-                    externalPercent = json.optInt("externalPercent", 100),
-                    supported = spkSupported || extSupported,
-                    speakerSupported = spkSupported,
-                    externalSupported = extSupported
-                )
-                _status.update { it.copy(volumes = info) }
+                val rawSpkPct = json.optInt("speakerPercent", 100)
+                val rawExtPct = json.optInt("externalPercent", 100)
+                val curBefore = _status.value
+                if (extSupported &&
+                    curBefore.routingActive &&
+                    curBefore.routingDirection == RoutingDirection.PHONE_DEFAULT &&
+                    (savedPhoneFirstAppVolume == null || seq > 0L)
+                ) {
+                    savedPhoneFirstAppVolume = rawExtPct
+                }
+                _status.update { cur ->
+                    val effectiveExtPct = if (extSupported) rawExtPct else cur.volumes.externalPercent
+                    val effectiveSpkPct = if (spkSupported) rawSpkPct else cur.volumes.speakerPercent
+                    val keepExtSupported = cur.volumes.externalSupported &&
+                        (cur.pausedForCall || (cur.routingDirection == RoutingDirection.PHONE_DEFAULT && cur.enabled))
+                    val resolvedExtSupported = extSupported || keepExtSupported
+                    cur.copy(
+                        volumes = DeviceVolumeInfo(
+                            speakerPercent = effectiveSpkPct,
+                            externalPercent = effectiveExtPct,
+                            supported = spkSupported || resolvedExtSupported,
+                            speakerSupported = spkSupported,
+                            externalSupported = resolvedExtSupported
+                        )
+                    )
+                }
                 val st = _status.value
                 if (st.enabled && st.routingActive) {
+                    val info = st.volumes
                     val volKey = "${info.speakerPercent}:${info.externalPercent}:${info.speakerSupported}:${info.externalSupported}"
                     if (volKey != lastNotificationVolumeKey) {
                         lastNotificationVolumeKey = volKey
@@ -798,12 +841,15 @@ class SeparateSoundService : Service() {
 
     private fun adjustTargetVolumeFromNotification(delta: Int) {
         val cur = _status.value
-        val targetPkg = cur.selectedApp?.packageName ?: prefs.selectedPackage
+        val targetPkg = cur.selectedApps.firstOrNull()?.packageName ?: prefs.selectedPackages.firstOrNull()
         val resolvedTarget = prefs.resolveVolumeTarget(targetPkg)
         val useSpeaker = resolvedTarget == VolumeControlTarget.PHONE_SPEAKER &&
             (cur.volumes.speakerSupported || cur.daemonRunning)
         val currentPct = if (useSpeaker) cur.volumes.speakerPercent else cur.volumes.externalPercent
         val nextPct = (currentPct + delta).coerceIn(0, 100)
+        if (!useSpeaker && prefs.routingDirection == RoutingDirection.PHONE_DEFAULT) {
+            savedPhoneFirstAppVolume = nextPct
+        }
         val seq = localVolumeSeq.incrementAndGet()
 
         _status.update { state ->
@@ -863,12 +909,13 @@ class SeparateSoundService : Service() {
         private fun buildMergedCandidates(prefs: AppPrefs) = QuickAppRanker.buildCandidates(
             sessions = cachedAudioSessions,
             foregroundPackage = cachedForegroundPackage,
-            selectedPackage = prefs.selectedPackage,
+            selectedPackages = prefs.selectedPackages,
             recentPackages = prefs.recentPackages
         )
 
         private fun readActiveStreamPercent(audioManager: AudioManager?): Int? {
             val am = audioManager ?: return null
+            if (am.mode != AudioManager.MODE_NORMAL) return null
             return runCatching {
                 val min = am.getStreamMinVolume(AudioManager.STREAM_MUSIC)
                 val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
@@ -899,7 +946,9 @@ class SeparateSoundService : Service() {
             val selectedMicKey = prefs.selectedMicKey
             val micConnected = !selectedMicKey.isNullOrBlank() && availableMics.any { it.key == selectedMicKey }
             val micScope = prefs.micScope
-            val selectedApp = repo.resolveApp(prefs.selectedPackage)
+            val selectedPkgs = prefs.selectedPackages
+            val selectedApps = repo.resolveApps(selectedPkgs)
+            val primaryPkg = selectedApps.firstOrNull()?.packageName ?: selectedPkgs.firstOrNull()
             val hasExternal = snapshot.activeTargets.isNotEmpty()
             val curState = _status.value
             val liveExternalPct = if (
@@ -915,7 +964,7 @@ class SeparateSoundService : Service() {
                 null
             }
             val notifCaps = NotificationCapabilitiesHelper.detect(context)
-            val volumeTarget = prefs.resolveVolumeTarget(selectedApp?.packageName ?: prefs.selectedPackage)
+            val volumeTarget = prefs.resolveVolumeTarget(primaryPkg)
 
             _status.update { cur ->
                 val extSupported = liveExternalPct != null || (cur.volumes.externalSupported && hasExternal)
@@ -944,7 +993,8 @@ class SeparateSoundService : Service() {
                     externalDevices = snapshot.activeTargets,
                     pausedForWiredPrivacy = snapshot.pausedForWiredPrivacy,
                     separateVolumeEnabled = prefs.separateVolumeEnabled,
-                    selectedApp = selectedApp,
+                    useOwnAppNotificationIcon = prefs.useOwnAppNotificationIcon,
+                    selectedApps = selectedApps,
                     volumes = cur.volumes.copy(
                         externalPercent = liveExternalPct ?: cur.volumes.externalPercent,
                         speakerSupported = spkSupported,
@@ -979,6 +1029,12 @@ class SeparateSoundService : Service() {
         fun updateNotificationVolumeTarget(context: Context, target: VolumeControlTarget) {
             _status.update { it.copy(notificationVolumeTarget = target) }
             refreshNotificationIfRunning(context)
+        }
+
+        fun updateUseOwnAppNotificationIcon(context: Context, enabled: Boolean) {
+            _status.update { it.copy(useOwnAppNotificationIcon = enabled) }
+            refreshNotificationIfRunning(context)
+            SeparateSoundTileService.requestSync(context)
         }
 
         fun refreshNotificationIfRunning(context: Context) {
@@ -1076,6 +1132,24 @@ class SeparateSoundService : Service() {
             if (autoEnable && !prefs.isEnabled) {
                 prefs.isEnabled = true
             }
+            sync(context)
+        }
+
+        fun toggleAppAndSync(context: Context, packageName: String, autoEnable: Boolean = false) {
+            val prefs = AppPrefs(context)
+            val updated = prefs.toggleSelectedPackage(packageName)
+            if (packageName.trim() in updated) {
+                prefs.recordRecentPackage(packageName)
+                if (autoEnable && !prefs.isEnabled) {
+                    prefs.isEnabled = true
+                }
+            }
+            sync(context)
+        }
+
+        fun removeAppAndSync(context: Context, packageName: String) {
+            val prefs = AppPrefs(context)
+            prefs.removeSelectedPackage(packageName)
             sync(context)
         }
 

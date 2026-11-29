@@ -53,6 +53,18 @@ class AppRepository(private val context: Context) {
         }.getOrNull()
     }
 
+    fun resolveApps(packageNames: List<String>): List<AppEntry> {
+        if (packageNames.isEmpty()) return emptyList()
+        val seen = HashSet<String>(packageNames.size)
+        val result = ArrayList<AppEntry>(packageNames.size)
+        for (raw in packageNames) {
+            val pkg = raw.trim()
+            if (pkg.isEmpty() || !seen.add(pkg)) continue
+            resolveApp(pkg)?.let { result.add(it) }
+        }
+        return result.sortedBy { it.label.lowercase() }
+    }
+
     fun loadAppIcon(packageName: String): Drawable? {
         return runCatching { pm.getApplicationIcon(packageName) }.getOrNull()
     }

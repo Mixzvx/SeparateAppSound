@@ -40,7 +40,8 @@ private object AppIconMemoryCache {
 fun AppIcon(
     packageName: String,
     iconLoader: (String) -> Drawable?,
-    sizeDp: Int
+    sizeDp: Int,
+    cornerRadiusDp: Int = 10
 ) {
     var iconBitmap by remember(packageName) {
         mutableStateOf(AppIconMemoryCache.get(packageName))
@@ -64,13 +65,13 @@ fun AppIcon(
             contentDescription = null,
             modifier = Modifier
                 .size(sizeDp.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(cornerRadiusDp.dp))
         )
     } else {
         Box(
             modifier = Modifier
                 .size(sizeDp.dp)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(cornerRadiusDp.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
         )
     }
