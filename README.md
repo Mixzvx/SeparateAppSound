@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  Route selected app audio to Bluetooth, AUX, or USB while keeping the rest of your phone on the speaker.
+  Route selected app audio to Bluetooth, AUX, or USB while keeping the rest of your phone on the speaker — <strong>no root required</strong>.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Android-12%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 12+">
-  <img src="https://img.shields.io/badge/Backend-Root%20%7C%20Shizuku-00ACC1?style=flat-square" alt="Root or Shizuku">
+  <img src="https://img.shields.io/badge/No%20Root-Shizuku-00ACC1?style=flat-square" alt="No Root Required (Shizuku)">
   <a href="https://github.com/Ziadzero0/SeparateAppSound/releases"><img src="https://img.shields.io/badge/Release-Stable-16A34A?style=flat-square" alt="Stable"></a>
 </p>
 
@@ -91,13 +91,15 @@ Get the latest APK from [Releases](https://github.com/Ziadzero0/SeparateAppSound
 ## Requirements
 
 - Android **12+** (API 31+)
-- **Root** (`su`) or **Shizuku**
+- [**Shizuku**](https://shizuku.rikka.app/) *(no root required)*
+
+> Root is **not required**. All features work out of the box on non-rooted devices via Shizuku; Root (`su`) is only supported as an optional convenience if your phone happens to be rooted.
 
 <details>
 <summary>Technical Notes &amp; Building</summary>
 
+- **Non-root first:** Powered by **Shizuku** (`Auto` uses Shizuku on standard non-rooted devices, and only uses `su` for convenience if root is already present).
 - **External output scopes:** Supports **Bluetooth Only** or **BT + AUX / USB** (3.5mm AUX and USB-C audio).
-- **Privilege backend:** Supports **Auto** (uses Root when available and falls back to Shizuku), **Root**, or **Shizuku**.
 - **Notification styles:** Supports **Auto**, **Island** (HyperOS Dynamic Island & Focus Notification), **Live**, and **Standard**, plus optional app-icon-only mode.
 
 ```bash

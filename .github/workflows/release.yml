@@ -148,7 +148,7 @@ jobs:
             fi
             echo "### Requirements"
             echo "- Android 12+ (API 31+)"
-            echo "- **Root** (\`su\`) or **Shizuku**"
+            echo "- **Shizuku** (no root required; optional \`su\` convenience if already rooted)"
           } > dist/RELEASE_NOTES.md
 
       - name: Clean Up Keystore File
